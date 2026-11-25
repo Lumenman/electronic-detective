@@ -40,3 +40,6 @@ desktop/work/
 # full enumeration of the original games (research/emu/all_games.py): ROM-derived cases
 research/emu/all_games/
 research/emu/all_games.log
+# new-game ideas and their drafts: kept locally for now
+docs/NEW_GAMES_IDEAS.md
+research/concepts/
