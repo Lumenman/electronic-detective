@@ -305,6 +305,8 @@ obs, trace, pairs = _ob(deal_frame(number_rng(5, 'frame')))[0], [], set()
 n = par.methodical(obs, 1, framed=FRAMED, trace=trace)
 frame_suspects(par.partial(obs, {(s, q) for s, qs, _ in trace for q in qs}, {s for s, _, _ in trace}), pairs=pairs)
 assert n == len(trace) > 10 and len(pairs) == 1, (n, pairs)
+obs = _ob(deal_frame(number_rng(2, 'frame')))[0]                         # level 3: the murderer known on turn 8
+assert par.methodical(obs, 3, framed=FRAMED) <= 10                       # the accomplice sought, not 15 turns as before
 print('accomplice par OK')
 
 # --- the number of a case: 3 + ON asks for it; the same number must stay the same case on every device and Python ---

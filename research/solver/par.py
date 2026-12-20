@@ -33,13 +33,15 @@ def methodical(obs, level, cap=120, trace=None, once=False, lies=False, framed=(
     """once: a draft rule - every suspect can be visited one time only.
     lies: the game of two false alibis - a question whose answer the alibi gave already tests that alibi.
     framed: the accomplice game (rules.FRAMED) - a fact of these questions counts as known once three agree on it;
-    it stops when one pair (murderer, accomplice) is left, as I ACCUSE needs both.
+    it stops when one pair (murderer, accomplice) is left, as I ACCUSE needs both. Once the murderer is known, only
+    these questions are asked: of the murderer, for the story, and of those who can still be the accomplice, first
+    where the story is known to go against a fact, then of those not visited yet.
     sus: the solver to use instead (a draft rule).
     inverted: everybody lies (liar.py) - every alibi field is false, so the side named tells the side, and asking
     what the alibi named pays; weights tuned on 60 cases (VARIANTS_PLAN.md, step 3b)."""
     people = sorted(obs['alibi'])
     visited, asked = set(), set()
-    cand, worlds = set(people), {}
+    cand, worlds, pairs = set(people), {}, set()
     for turn in range(1, cap + 1):
         def known(q):
             v = [obs['ans'][k] for k in asked if k[1] == q]
@@ -55,9 +57,21 @@ def methodical(obs, level, cap=120, trace=None, once=False, lies=False, framed=(
         views = lambda s: {(loc[s], *amap[loc[s]], loc[s] in guns) for amap, loc in worlds.values()}
         spots = {(amap[loc[m]][0], amap[loc[m]][1], loc[m] in 'ABC') for m, (amap, loc) in worlds.items()}
         splits = lambda s, *i: len({tuple(v[k] for k in i) for v in views(s)}) > 1      # they disagree about s
+        # the accomplice game, the murderer known and not the accomplice: who else tells the murderer's story?
+        hunt = len(cand) == 1 and len(pairs) > 1
+        if hunt:
+            m, mates = next(iter(cand)), {c for _, c in pairs}
+            truth = {**fact, 2: fact[2] or 'NY'[male(m)]}                 # the murderer's sex is known now
+            story = {q: obs['ans'][(m, q)] for q in framed if (m, q) in asked}         # the murderer tells it
+            story.update({k[1]: obs['ans'][k] for k in asked if k[1] in framed and truth[k[1]] is not None
+                          and obs['ans'][k] != truth[k[1]]})                        # so does whoever goes against a fact
 
         def worth(s, q, a):
             """What an answer can be worth, judged from what is known (a = the alibi of s, {} before the visit)."""
+            if hunt and q not in framed: return 0                      # only the story can still tell the accomplice
+            if hunt and truth[q] is not None:
+                if s == m: return 0 if q in story else 6                # the story itself, to know what to listen for
+                return 0 if s not in mates or story.get(q) == truth[q] else 10 if q in story else 5
             if q <= 8:                                                 # a fact of the murder
                 if fact[q] is not None or q == 2 and len({male(c) for c in cand}) == 1: return 0
                 if q in framed and heard[q]: return 7                  # heard, not yet sure: a second and third voice
@@ -87,8 +101,8 @@ def methodical(obs, level, cap=120, trace=None, once=False, lies=False, framed=(
         def value(s):
             a = obs['alibi'][s] if s in visited else {}
             v = sum(worth(s, q, a) for q in questions(s, a)[:level])
-            if s not in visited: v += ((3 if inverted else 6) if s in cand else 2) + 3 * splits(s, 0, 1, 2)   # the alibi itself
-            return v, -s
+            if s not in visited and not hunt: v += ((3 if inverted else 6) if s in cand else 2) + 3 * splits(s, 0, 1, 2)   # the alibi itself
+            return (v, s not in visited, -s) if hunt else (v, -s)  # the accomplice: more likely among those not heard yet
 
         open_ = [s for s in people if s not in visited or questions(s, {}) and not once]
         if not open_:
