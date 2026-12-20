@@ -40,14 +40,15 @@ def number_rng(number, variant):
 
 def deal_checked(rng, variant, check=None):
     """The first deal of rng that the solver can solve (about 1 in 25 with two false alibis cannot), and the deals
-    skipped before it. check: the solver's function; by default imported, and no solver here means no check."""
+    skipped before it. check: the solver's function; by default imported. No solver is a broken build: unchecked, a
+    number would give another case, perhaps with two answers."""
     deal, name = VARIANTS[variant][2:4]
     if name and check is None:
         sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'research', 'solver'))
         try:
             check = getattr(__import__('solver'), name)    # on the phone the solver lies beside this file
-        except ImportError:
-            name = None                  # no solver here: the case is played unchecked
+        except ImportError as e:
+            raise ImportError('%s needs research/solver/solver.py to deal its cases: %s' % (VARIANTS[variant][4], e))
     skip = 0
     while True:
         case = deal(rng)

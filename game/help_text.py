@@ -96,7 +96,7 @@ HELP = {
         '- **END** - no questions are left this turn.',
 
         '# Accusing',
-        'At the start of your turn, before choosing a suspect: [I ACCUSE], number, [ENTER]. One accusation per game.',
+        'In your turn, before or after questioning: [I ACCUSE], number, [ENTER]. One accusation per game.',
         '- **Right** - you win.',
         '- **Wrong** - the machine shows the murderer and you are out; the other players go on.',
 
@@ -259,7 +259,7 @@ HELP = {
         '- **END** - вопросы на этот ход кончились.',
 
         '# Обвинение',
-        'В начале хода, до выбора подозреваемого: [I ACCUSE], номер, [ENTER]. Одно обвинение на игру.',
+        'В свой ход, до или после допроса: [I ACCUSE], номер, [ENTER]. Одно обвинение на игру.',
         '- **Верно** - вы победили.',
         '- **Неверно** - машина показывает убийцу, вы выбываете; остальные играют дальше.',
 

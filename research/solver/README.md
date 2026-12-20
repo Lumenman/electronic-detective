@@ -2,8 +2,8 @@
 
 SPOILERS: everything here is playing logic.
 
-Only `solver.py` and `par.py` are part of the game: the window and the phone build use them to check Two False
-Alibis deals and to count par. Everything else is an experiment. It reads the game's rules (`../../game/rules.py`)
+Only `solver.py`, `par.py` and `liar.py` are part of the game: the window and the phone build use them to check
+the deals of Two False Alibis and Everybody Lies and to count par. A build without them must not be shipped. Everything else is an experiment. It reads the game's rules (`../../game/rules.py`)
 and the solver, and the game uses none of it. Each script's docstring says how to run it. Each result is in the
 `*_stats.txt` file of the same name.
 

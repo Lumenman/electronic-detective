@@ -309,6 +309,18 @@ obs = _ob(deal_frame(number_rng(2, 'frame')))[0]                         # level
 assert par.methodical(obs, 3, framed=FRAMED) <= 10                       # the accomplice sought, not 15 turns as before
 print('accomplice par OK')
 
+# no solver is a broken build: a checked game is never dealt unchecked (case 18 of two false alibis: two answers)
+from machine import deal_checked
+assert deal_checked(number_rng(18, 'lies'), 'lies')[1] == 1                # its first deal is skipped
+saved, sys.modules['solver'] = sys.modules['solver'], None                 # the import fails
+try:
+    deal_checked(number_rng(18, 'lies'), 'lies'); raise AssertionError('dealt unchecked')
+except ImportError as e:
+    assert 'two false alibis needs' in str(e), e
+finally:
+    sys.modules['solver'] = saved
+print('no solver OK')
+
 # --- the number of a case: 3 + ON asks for it; the same number must stay the same case on every device and Python ---
 c1 = deal(random.Random(1)); o1, m1 = observe(c1)
 assert (o1['victim'], o1['scene'], m1, c1['w38']) == (17, 'E', 6, False), 'a number no longer gives its case'

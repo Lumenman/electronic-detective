@@ -126,11 +126,11 @@ where the murderer cannot be, the one left is the murderer.
 
 ## The accusation
 
-- Only **at the start of a turn**, before choosing a suspect. **One per game.** Do not show it to the others.
+- **Any time in your turn**, also after questioning (that turn counts). **One per game.** Do not show it to the others.
 - `I ACCUSE`, the number, `ENTER`. The accusation ends the turn by itself.
 - **Right** — a siren, the display blinks the murderer's number and `YES`. You win.
 - **Wrong** — shots, a march, the display shows the real murderer; you are out.
-- With several players the game goes on. If one player is left, they **must** accuse at the start of their next turn.
+- With several players the game goes on. If one player is left, they **must** accuse in their next turn.
   If everybody has failed, the machine shows the answer itself.
 
 ## A case by its number (`9` + `ON`)
