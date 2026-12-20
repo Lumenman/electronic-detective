@@ -5,7 +5,8 @@ Two numbers per case and level (1, 2, 3 = private questions per turn):
   methodical  a sensible routine that sees only what a player sees: each turn it goes to the suspect whose alibi
               and questions can still tell the most (unknown facts of the murder first, then those who can still
               be the murderer, and the fingerprints where they can matter), and never asks what is already known
-              while anything else is left. Stops when solver.suspects() leaves one name.
+              while anything else is left. Stops when solver.suspects() leaves one name (the accomplice game:
+              one pair, as I ACCUSE needs both).
   ideal       the fewest turns found when every choice is made knowing the answers in advance (greedy search,
               so an upper bound of the true minimum). Nobody plays like this; it is the floor.
 
@@ -31,7 +32,8 @@ def partial(obs, asked, visited):
 def methodical(obs, level, cap=120, trace=None, once=False, lies=False, framed=(), sus=None, inverted=False):
     """once: a draft rule - every suspect can be visited one time only.
     lies: the game of two false alibis - a question whose answer the alibi gave already tests that alibi.
-    framed: the accomplice game (rules.FRAMED) - a fact of these questions counts as known once three agree on it.
+    framed: the accomplice game (rules.FRAMED) - a fact of these questions counts as known once three agree on it;
+    it stops when one pair (murderer, accomplice) is left, as I ACCUSE needs both.
     sus: the solver to use instead (a draft rule).
     inverted: everybody lies (liar.py) - every alibi field is false, so the side named tells the side, and asking
     what the alibi named pays; weights tuned on 60 cases (VARIANTS_PLAN.md, step 3b)."""
@@ -96,9 +98,11 @@ def methodical(obs, level, cap=120, trace=None, once=False, lies=False, framed=(
         qs = questions(s, obs['alibi'][s])[:level]                 # chosen after hearing the alibi
         asked.update((s, q) for q in qs)
         worlds = {}
-        cand = (sus or (lie_suspects if lies else frame_suspects if framed else suspects))(partial(obs, asked, visited), worlds=worlds)
+        pairs = set()
+        cand = (sus or (lie_suspects if lies else frame_suspects if framed else suspects))(
+            partial(obs, asked, visited), worlds=worlds, **({'pairs': pairs} if framed and not sus else {}))
         if trace is not None: trace.append((s, qs, len(cand)))
-        if len(cand) == 1:
+        if len(cand) == 1 and (len(pairs) == 1 or not framed or sus):
             return turn
     return None
 

@@ -295,6 +295,18 @@ assert g.par_text() == g.par_text() == (' Par for this case: 7 turns, you are 1 
 assert eg.load_settings()['par_fair'] == {'3': [1, -3, 1]}
 print('par tally OK')
 
+# the accomplice game: par counts until the pair is known (case 5, level 1: the murderer alone is known on turn 10)
+sys.path.insert(0, os.path.dirname(eg.PAR))
+import par
+from machine import number_rng
+from rules import deal_frame, observe as _ob, FRAMED
+from solver import frame_suspects
+obs, trace, pairs = _ob(deal_frame(number_rng(5, 'frame')))[0], [], set()
+n = par.methodical(obs, 1, framed=FRAMED, trace=trace)
+frame_suspects(par.partial(obs, {(s, q) for s, qs, _ in trace for q in qs}, {s for s, _, _ in trace}), pairs=pairs)
+assert n == len(trace) > 10 and len(pairs) == 1, (n, pairs)
+print('accomplice par OK')
+
 # --- the number of a case: 3 + ON asks for it; the same number must stay the same case on every device and Python ---
 c1 = deal(random.Random(1)); o1, m1 = observe(c1)
 assert (o1['victim'], o1['scene'], m1, c1['w38']) == (17, 'E', 6, False), 'a number no longer gives its case'
