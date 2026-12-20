@@ -153,4 +153,5 @@ def main():
     print(out[0])
 
 
-main()
+if __name__ == '__main__':      # rules.py imports load and alibi: no report.txt then
+    main()

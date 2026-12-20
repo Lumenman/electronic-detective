@@ -267,7 +267,9 @@ class Machine:
         self.show(BLANK)
         pair = lambda end: dict(alt=digits(self.pair) + end) if self.pair else {}   # the accomplice takes turns
         if n == self.murderer and (not self.pair or second == self.pair):
-            self.at(self.sound('solved') + 0.2, lambda: self.show(digits(self.murderer) + '4E5  ', BLINK, **pair('4E5  ')))
+            t = self.sound('solved') + 0.2
+            self.at(t, lambda: self.show(digits(self.murderer) + '4E5  ', BLINK, **pair('4E5  ')))
+            self.busy_until = self.cycles + int(t * SEC)   # keys wait for YES: one in the gap would lose the win's count
             self.off_at = self.cycles + OFF_AFTER * SEC; self.over = True
             return
         self.left = max(self.left - 1, 0)

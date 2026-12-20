@@ -92,9 +92,11 @@ class Decoder:
         self.seq = 0             # ENTER counter: one answer per ENTER
         self.pair = False        # the accomplice game: I ACCUSE takes two numbers, murderer then accomplice
         self.levels = '123'      # the levels the game allows (machine.LEVELS)
+        self.prev = None         # the context before SUSPECT ... ENTER: back to it if the machine answers EE
 
     def key(self, k):
         before = self.context[0] in ('number', 'setup')      # the machine shows ON and takes digits and ENTER only
+        self.prev = None
         if k == 'ON':
             self.entry, self.context, self.victim = [], ('setup',), None
         elif before and k in ('SUSPECT', 'PQ', 'ACCUSE', 'ENDTURN'):
@@ -112,9 +114,11 @@ class Decoder:
                     self.context = ('crime',)
                     self.level, self.players = int(digits[0]), int(digits[1])
             elif e[:1] == ['SUSPECT']:
-                self.context = ('alibi', n)
+                self.prev, self.context = self.context, ('alibi', n)
             elif e[:1] == ['PQ']:
                 self.context = ('question', n, self.suspect())
+            elif self.context[0] == 'question' and digits:
+                self.context = ('question', n, self.context[2])   # another number and ENTER: the next question
             elif e[:1] == ['ACCUSE']:
                 self.context = ('accuse', n)
             elif self.pair and self.context[0] == 'accuse' and len(self.context) == 2:
@@ -128,6 +132,11 @@ class Decoder:
             if k.isdigit() and len(at) >= (NUMBER if self.context[0] == 'number' else 2):
                 del self.entry[at[0]]            # the display keeps the last two digits (six of a case number)
             self.entry.append(k)
+
+    def refused(self, d):
+        """The machine answered EE to SUSPECT, number, ENTER: the suspect questioned before stays."""
+        if self.prev and d.replace(' ', '') == 'EE':
+            self.context, self.prev = self.prev, None
 
     def is_private(self, d):
         """A private-question answer that other players must not see (2+ players only)."""
@@ -156,7 +165,8 @@ class Decoder:
         if c[0] == 'number':
             return'Enter the number of the case (1-%d), then ENTER.' % (10 ** NUMBER - 1)
         if c[0] == 'setup':
-            return 'Enter level (1 Master Detective, 2 Sleuth, 3 Gumshoe), number of players (1-4), then ENTER.'
+            names = {'1': '1 Master Detective', '2': '2 Sleuth', '3': '3 Gumshoe'}
+            return 'Enter level (%s), number of players (1-4), then ENTER.' % ', '.join(names[x] for x in self.levels)
         if c[0] == 'crime':
             v = num(d[0:2])
             if v and d[2] in PLACES:
@@ -688,16 +698,12 @@ class Game(HelpScreen):
     def heard(self, key):
         """A key the board takes now: the status line and the score follow it."""
         dec = self.decoder
-        was_setup, entry = dec.context[0] == 'setup', list(dec.entry)
+        was_setup = dec.context[0] == 'setup'
         dec.key(key)
         if key != 'ENDTURN':
             self.note = None             # the turn summary goes with the next player's first key
         if was_setup and dec.context[0] == 'crime':
             self.score = Score(dec.level, dec.players)
-        elif self.score and key == 'ENTER' and entry[:1] == ['SUSPECT']:
-            self.score.suspect()
-            if self.par is None:
-                self.start_par()
         elif self.score and key == 'ENDTURN':
             line = self.score.end_turn()
             if line:
@@ -778,6 +784,7 @@ class Game(HelpScreen):
 
     def update_status(self):
         self.d = d = self.board.display() if self.board and self.board.powered else ''
+        self.decoder.refused(d)
         if self.board is not None and not self.board.powered:
             self.decoder.context = ('off',)
         if self.decoder.entry:
@@ -828,13 +835,17 @@ class Game(HelpScreen):
         return 'Case %d. ' % n if n else ''
 
     def track(self, d):
-        """Count each answered private question and each accusation once (per ENTER).
+        """Count the turn once an alibi shows, each answered private question and each accusation once (per ENTER).
         Wrong accusation: 'N0' flashes; only when everybody is out does the machine show 'NNd1d' (murderer)."""
         dec, sc = self.decoder, self.score
         if not sc or dec.entry:
             return
         t, c = d.replace(' ', ''), dec.context[0]
-        if c == 'question' and not sc.over and dec.seq != self.counted and dec.status(d) and t not in ('EE', 'ENd'):
+        if c == 'alibi' and d[:5].strip() and t not in ('EE', '0000000'):   # an alibi, not the number typed: the turn is taken
+            sc.suspect()
+            if self.par is None:
+                self.start_par()
+        elif c == 'question' and not sc.over and dec.seq != self.counted and dec.status(d) and t not in ('EE', 'ENd'):
             sc.question(); self.counted = dec.seq
         elif c == 'accuse':
             m = re.match(r'^([0-9b]+)(4E5|d1d)$', t)

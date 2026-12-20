@@ -164,9 +164,22 @@ click('3'); click('1'); click('ENTER'); wait(6)
 crime = g.decoder.status(g.board.display()); print(repr(g.board.display()), crime)
 assert crime.startswith('The victim is #'), crime
 v = g.decoder.victim; s2 = 1 if v != 1 else 2
+g.counted = g.final_seq = -1; g.rec = ''                                # what Game.__init__ sets
+click('SUSPECT'); [click(k) for k in str(v)]; click('ENTER'); watch(2)
+assert g.board.display() == '0000000' and not g.score.acted            # the victim: the turn stays free
 click('SUSPECT'); click(str(s2)); click('ENTER'); wait(2)
 shown = g.decoder.status(g.board.display()); print(repr(g.board.display()), shown)
 assert shown.startswith('#%d ' % s2) and 'I was' in shown, shown
+watch(0.1); assert g.score.acted                                       # an alibi shows: the turn is taken
+from rules import CARDS
+o = [s for s in (11, 12, 13, 14, 15) if s != v][0]
+click('SUSPECT'); [click(k) for k in str(o)]; click('ENTER'); watch(2)  # a second suspect this turn: refused
+assert g.board.display().strip() == 'EE' and g.decoder.suspect() == s2, g.decoder.context
+q1, q2 = CARDS[s2][:2]
+click('PQ'); [click(k) for k in str(q1)]; click('ENTER'); watch(2)
+assert g.status.startswith('#%d ' % s2) and ', Q%d ' % q1 in g.status, g.status   # still the answer of s2
+[click(k) for k in str(q2)]; click('ENTER'); watch(2)                    # a number and ENTER, no PQ: the next question
+assert g.status.startswith('#%d ' % s2) and ', Q%d ' % q2 in g.status and g.score.questions[0] == 2, g.status
 click('ACCUSE')
 for ch in str(g.board.murderer): click(ch)
 click('ENTER')
@@ -205,6 +218,13 @@ assert r[-1] == 'EE', r                                                # questio
 r = play('A %s E w600 T' % ' '.join(str(murderer)), case)
 assert r[-1] != 'off', r                                               # no batteries to save
 print('oddities left out OK')
+g.press('OFF', True); g.press('ON', True); wait(3.5); click('3'); click('1'); click('ENTER'); wait(6)
+click('ACCUSE'); [click(k) for k in str(g.board.murderer)]; click('ENTER'); watch(1)
+yes = max(t for t, _, _ in g.board.timeline)                           # YES shows 0.2 s after the siren
+while g.board.cycles < yes - int(0.2 * SEC): g.emulate(1 / 60); g.update_status()
+click('ENDTURN'); watch(2)                                             # END TURN as the siren stops: the win still counts
+assert g.score.over and g.score.winner == 0 and g.status.startswith('YES!'), g.status
+print('end of the siren OK')
 g.press('OFF', True); g.press('1', True); g.press('ON', True); g.press('1', False)    # 1 + ON: the ROM
 assert g.original and not isinstance(g.board, Machine)
 g.press('OFF', True); g.press('2', True); g.press('ON', True); g.press('2', False)    # 2 + ON: two false alibis
@@ -227,7 +247,8 @@ assert g.score.winner == 0 and 'The accomplice: #%d' % c_ in g.status, g.status
 assert eg.load_settings()['records_frame'], 'a solo win is a record of its own game'
 g.press('OFF', True); g.press('4', True); g.press('ON', True); g.press('4', False)    # 4 + ON: everybody lies
 assert g.board.variant == 'liar' and g.kind() == '_liar' and g.decoder.levels == '23'
-wait(3.5); click('1'); click('1'); click('ENTER'); wait(1)                             # no level 1 in this game: still ON
+wait(3.5); g.update_status(); assert '(2 Sleuth, 3 Gumshoe)' in g.status, g.status  # the levels this game allows
+click('1'); click('1'); click('ENTER'); wait(1)                                        # no level 1 in this game: still ON
 assert g.decoder.context == ('setup',) and g.score is None and g.board.display() == '     0N', g.board.display()
 click('2'); click('1'); click('ENTER'); wait(6)
 assert g.decoder.context == ('crime',) and g.score.level == 2 and g.board.case['inverted']
